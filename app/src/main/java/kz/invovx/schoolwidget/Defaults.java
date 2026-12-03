@@ -11,12 +11,12 @@ public final class Defaults {
     private Defaults() {}
 
     // Обычные звонки (Вт–Пт), 1 смена
-    private static final String[][] BELLS = {
+    public static final String[][] BELLS = {
             {"08:00", "08:40"}, {"08:45", "09:25"}, {"09:40", "10:20"}, {"10:25", "11:05"},
             {"11:20", "12:00"}, {"12:05", "12:45"}, {"12:50", "13:30"}, {"13:35", "14:15"}
     };
     // Понедельник с классным часом
-    private static final String[][] BELLS_MON = {
+    public static final String[][] BELLS_MON = {
             {"08:25", "09:05"}, {"09:10", "09:50"}, {"10:05", "10:45"},
             {"10:50", "11:30"}, {"11:45", "12:25"}, {"12:30", "13:10"}
     };

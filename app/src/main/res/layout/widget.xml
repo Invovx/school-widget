@@ -23,7 +23,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:text="● СЕЙЧАС"
-            android:textColor="#FF7EE0A1"
+            android:textColor="#FFA5B4FC"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -100,14 +100,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textColor="#FF7EE0A1"
+                android:textColor="#FFA5B4FC"
                 android:textSize="13sp" />
 
             <Chronometer
                 android:id="@+id/chrono"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#FF7EE0A1"
+                android:textColor="#FFA5B4FC"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>

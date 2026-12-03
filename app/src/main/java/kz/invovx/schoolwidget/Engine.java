@@ -33,7 +33,7 @@ public final class Engine {
         public long targetMs = 0;      // countdown target, 0 = no countdown
         public boolean showChrono = false;
         public int progress = -1;      // -1 = hidden
-        public int accent = GREY;
+        public int accent = Pal.SUB;
         public List<Item> upcoming = new ArrayList<>();
     }
 
@@ -92,7 +92,7 @@ public final class Engine {
             s.targetMs = mid + cur.end * 60000L;
             s.showChrono = true;
             s.progress = clamp((int) ((nm - cur.start) * 100 / Math.max(1, cur.end - cur.start)));
-            s.accent = GREEN;
+            s.accent = Pal.accent(ctx);
             s.upcoming = after(today, cur, 2);
         } else if (next != null) {
             s.main = next;
@@ -103,12 +103,12 @@ public final class Engine {
                 s.label = "☕ ПЕРЕМЕНА" + (next.kind == Item.LESSON ? " · ДАЛЕЕ " + next.no + " УРОК" : "");
                 s.countPrefix = "начнётся через ";
                 s.progress = clamp((int) ((nm - prev.end) * 100 / Math.max(1, next.start - prev.end)));
-                s.accent = AMBER;
+                s.accent = Pal.AMBER;
             } else {
                 s.mode = NEXT;
                 s.label = "СЛЕДУЮЩЕЕ" + (next.kind == Item.LESSON ? " · " + next.no + " УРОК" : "");
                 s.countPrefix = "через ";
-                s.accent = BLUE;
+                s.accent = Pal.accent(ctx);
             }
             s.upcoming = after(today, next, 2);
         } else {
@@ -125,7 +125,7 @@ public final class Engine {
                 s.countPrefix = (d == 1 ? "завтра" : FULL[ndow]) + " в " + Item.hm(first.start);
                 s.upLabel = (d == 1 ? "ЗАВТРА" : SHORT[ndow]);
                 s.upcoming = after(l, first, 2);
-                s.accent = GREY;
+                s.accent = Pal.SUB;
                 // only count down live when it's less than 12 hours away
                 long target = n.getTimeInMillis() + first.start * 60000L;
                 if (target - now < 12 * 3600_000L) {
@@ -156,6 +156,60 @@ public final class Engine {
             }
         }
         return s;
+    }
+
+    /** Does this list contain PE or training (need sport clothes)? */
+    public static String kit(List<Item> l) {
+        List<String> what = new ArrayList<>();
+        for (Item it : l) {
+            String t = it.title.toLowerCase();
+            if ((t.contains("физ") && t.contains("культ")) || t.contains("трениров")) {
+                if (!what.contains(it.title)) what.add(it.title.toLowerCase());
+            }
+        }
+        if (what.isEmpty()) return "";
+        return android.text.TextUtils.join(" и ", what);
+    }
+
+    private static final String[] IN = {"", "в вс", "в пн", "во вт", "в ср", "в чт", "в пт", "в сб"};
+
+    /** When is the next lesson of this subject: "сегодня", "завтра", "в пн". */
+    public static String nextLesson(Context ctx, String subject) {
+        Map<Integer, List<Item>> week = Store.week(ctx);
+        long now = System.currentTimeMillis();
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(midnight(now));
+        double nm = (now - c.getTimeInMillis()) / 60000.0;
+        for (int d = 0; d <= 7; d++) {
+            Calendar n = (Calendar) c.clone();
+            n.add(Calendar.DAY_OF_MONTH, d);
+            int dow = n.get(Calendar.DAY_OF_WEEK);
+            List<Item> l = week.get(dow);
+            if (l == null) continue;
+            for (Item it : l) {
+                if (it.kind != Item.LESSON || !it.title.equals(subject)) continue;
+                if (d == 0 && it.start <= nm) continue;
+                if (d == 0) return "сегодня";
+                if (d == 1) return "завтра";
+                return IN[dow];
+            }
+        }
+        return "";
+    }
+
+    /** Sort weight for nextLesson(): today=0, tomorrow=1 ... none=99. */
+    public static int nextLessonDays(Context ctx, String subject) {
+        Map<Integer, List<Item>> week = Store.week(ctx);
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(midnight(System.currentTimeMillis()));
+        for (int d = 0; d <= 7; d++) {
+            Calendar n = (Calendar) c.clone();
+            n.add(Calendar.DAY_OF_MONTH, d);
+            List<Item> l = week.get(n.get(Calendar.DAY_OF_WEEK));
+            if (l == null) continue;
+            for (Item it : l) if (it.kind == Item.LESSON && it.title.equals(subject)) return d;
+        }
+        return 99;
     }
 
     private static int clamp(int v) {

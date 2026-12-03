@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Расписание</string>
     <string name="widget_desc">Текущий урок, сколько осталось и что дальше</string>
+    <string name="widget_small_desc">Компактно: что идёт и сколько осталось</string>
 </resources>

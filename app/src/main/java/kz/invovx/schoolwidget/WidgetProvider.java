@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
@@ -14,6 +15,7 @@ import android.widget.RemoteViews;
 
 import java.util.List;
 
+/** Big 4×2 widget. Also owns the once-a-minute refresh for every widget of the app. */
 public class WidgetProvider extends AppWidgetProvider {
     public static final String ACTION_TICK = "kz.invovx.schoolwidget.TICK";
     public static final String ACTION_REMIND = "kz.invovx.schoolwidget.REMIND";
@@ -30,8 +32,7 @@ public class WidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context ctx) {
-        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        if (am != null) am.cancel(tickIntent(ctx));
+        updateAll(ctx);
     }
 
     @Override
@@ -59,18 +60,30 @@ public class WidgetProvider extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static PendingIntent openApp(Context ctx) {
+        Intent open = new Intent(ctx, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(ctx, 0, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     public static void updateAll(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
-        int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, WidgetProvider.class));
-        if (ids == null || ids.length == 0) return;
+        int[] big = mgr.getAppWidgetIds(new ComponentName(ctx, WidgetProvider.class));
+        int[] small = mgr.getAppWidgetIds(new ComponentName(ctx, SmallWidgetProvider.class));
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        boolean any = (big != null && big.length > 0) || (small != null && small.length > 0);
+        if (!any) {
+            if (am != null) am.cancel(tickIntent(ctx));
+            return;
+        }
 
         long now = System.currentTimeMillis();
         Engine.State s = Engine.compute(ctx, now);
-        mgr.updateAppWidget(ids, build(ctx, s, now));
+        if (big != null && big.length > 0) mgr.updateAppWidget(big, buildBig(ctx, s, now));
+        if (small != null && small.length > 0) mgr.updateAppWidget(small, buildSmall(ctx, s, now));
 
-        // refresh at the start of every minute (progress bar, texts)
         long next = (now / 60000L + 1) * 60000L + 300;
-        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = tickIntent(ctx);
         try {
@@ -84,45 +97,31 @@ public class WidgetProvider extends AppWidgetProvider {
         }
     }
 
-    private static RemoteViews build(Context ctx, Engine.State s, long now) {
-        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget);
+    // ---------------------------------------------------------------- shared bits
 
-        Intent open = new Intent(ctx, MainActivity.class);
-        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(ctx, 0, open,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+    private static void common(Context ctx, RemoteViews v, Engine.State s, long now) {
+        boolean glass = Store.glass(ctx);
+        v.setInt(R.id.root, "setBackgroundResource", glass ? R.drawable.bg_widget_glass : R.drawable.bg_widget);
+        v.setOnClickPendingIntent(R.id.root, openApp(ctx));
 
         v.setTextViewText(R.id.label, s.label);
         v.setTextColor(R.id.label, s.accent);
+        v.setTextColor(R.id.countLabel, s.accent);
+        v.setTextColor(R.id.chrono, s.accent);
 
         if (s.main == null) {
             v.setTextViewText(R.id.emoji, "📭");
             v.setTextViewText(R.id.title, "Расписание пустое");
-            v.setViewVisibility(R.id.chip, View.GONE);
-            v.setTextViewText(R.id.time, "—");
             v.setTextViewText(R.id.countLabel, "добавь уроки в приложении");
-            v.setTextColor(R.id.countLabel, Engine.GREY);
             v.setViewVisibility(R.id.chrono, View.GONE);
             v.setViewVisibility(R.id.progress, View.GONE);
-            v.setViewVisibility(R.id.bottom, View.GONE);
-            v.setTextViewText(R.id.n1t, "");
-            v.setTextViewText(R.id.n1s, "");
-            v.setTextViewText(R.id.n2t, "");
-            v.setTextViewText(R.id.n2s, "");
-            return v;
+            return;
         }
-
         Item m = s.main;
         v.setTextViewText(R.id.emoji, m.emoji.isEmpty() ? "📚" : m.emoji);
         v.setTextViewText(R.id.title, m.title);
-        String chip = m.chip();
-        v.setTextViewText(R.id.chip, chip);
-        v.setViewVisibility(R.id.chip, chip.isEmpty() ? View.GONE : View.VISIBLE);
-        v.setTextViewText(R.id.time, s.timeText);
-
         v.setTextViewText(R.id.countLabel, s.countPrefix);
-        v.setTextColor(R.id.countLabel, s.accent);
-        v.setTextColor(R.id.chrono, s.accent);
+
         if (s.showChrono && s.targetMs > now) {
             long base = SystemClock.elapsedRealtime() + (s.targetMs - now);
             v.setChronometerCountDown(R.id.chrono, true);
@@ -135,10 +134,36 @@ public class WidgetProvider extends AppWidgetProvider {
 
         if (s.progress >= 0) {
             v.setProgressBar(R.id.progress, 100, s.progress, false);
+            if (Build.VERSION.SDK_INT >= 31) {
+                v.setColorStateList(R.id.progress, "setProgressTintList", ColorStateList.valueOf(s.accent));
+            }
             v.setViewVisibility(R.id.progress, View.VISIBLE);
         } else {
             v.setViewVisibility(R.id.progress, View.GONE);
         }
+    }
+
+    // ---------------------------------------------------------------- big widget
+
+    private static RemoteViews buildBig(Context ctx, Engine.State s, long now) {
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget);
+        common(ctx, v, s, now);
+
+        if (s.main == null) {
+            v.setViewVisibility(R.id.chip, View.GONE);
+            v.setTextViewText(R.id.time, "—");
+            v.setViewVisibility(R.id.bottom, View.GONE);
+            v.setTextViewText(R.id.n1t, "");
+            v.setTextViewText(R.id.n1s, "");
+            v.setTextViewText(R.id.n2t, "");
+            v.setTextViewText(R.id.n2s, "");
+            return v;
+        }
+
+        String chip = s.main.chip();
+        v.setTextViewText(R.id.chip, chip);
+        v.setViewVisibility(R.id.chip, chip.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setTextViewText(R.id.time, s.timeText);
 
         v.setTextViewText(R.id.bottom, s.bottom);
         v.setViewVisibility(R.id.bottom, s.bottom.isEmpty() ? View.GONE : View.VISIBLE);
@@ -161,6 +186,14 @@ public class WidgetProvider extends AppWidgetProvider {
                 v.setTextViewText(R.id.n2s, "");
             }
         }
+        return v;
+    }
+
+    // ---------------------------------------------------------------- small widget
+
+    private static RemoteViews buildSmall(Context ctx, Engine.State s, long now) {
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_small);
+        common(ctx, v, s, now);
         return v;
     }
 }
