@@ -123,7 +123,7 @@ public final class Engine {
                 s.main = first;
                 s.label = today.isEmpty() ? "СВОБОДНЫЙ ДЕНЬ 🌿" : "НА СЕГОДНЯ ВСЁ ✓";
                 s.countPrefix = (d == 1 ? "завтра" : FULL[ndow]) + " в " + Item.hm(first.start);
-                s.upLabel = (d == 1 ? "ЗАВТРА" : SHORT[ndow]) + " · ПОТОМ";
+                s.upLabel = (d == 1 ? "ЗАВТРА" : SHORT[ndow]);
                 s.upcoming = after(l, first, 2);
                 s.accent = GREY;
                 // only count down live when it's less than 12 hours away
@@ -138,7 +138,7 @@ public final class Engine {
         }
 
         if (s.main != null) {
-            s.timeText = Item.hm(s.main.start) + " – " + Item.hm(s.main.end);
+            s.timeText = Item.hm(s.main.start) + "–" + Item.hm(s.main.end);
             if ((s.mode == NOW || s.mode == BREAK) && s.main.isSchool()) {
                 StringBuilder b = new StringBuilder();
                 for (Item it : today) {

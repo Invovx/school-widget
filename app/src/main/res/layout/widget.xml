@@ -36,12 +36,12 @@
 
             <TextView
                 android:id="@+id/emoji"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_emoji"
                 android:gravity="center"
                 android:text="📚"
-                android:textSize="21sp" />
+                android:textSize="18sp" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -58,7 +58,7 @@
                     android:maxLines="1"
                     android:text="Расписание"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -86,7 +86,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:textColor="#FFFFFFFF"
-            android:textSize="24sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -166,7 +166,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
@@ -185,7 +185,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
